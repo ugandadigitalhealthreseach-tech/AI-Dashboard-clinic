@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Clinic Dashboard — Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body>
+<!-- Navbar -->
+<header class="navbar">
+  <h1 class="logo">AI Clinic Dashboard</h1>
+  <nav>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="dashboard.html" class="active">Dashboard</a></li>
+      <li><a href="data.html">Data</a></li>
+      <li><a href="ai.html">AI Connector</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="dashboard">
+  <!-- KPI Cards -->
+  <section class="kpis">
+    <div class="kpi-card">
+      <h3>Total Patients</h3>
+      <p id="totalPatients">0</p>
+    </div>
+    <div class="kpi-card">
+      <h3>OPD Patients</h3>
+      <p id="opdPatients">0</p>
+    </div>
+    <div class="kpi-card">
+      <h3>IPD Patients</h3>
+      <p id="ipdPatients">0</p>
+    </div>
+    <div class="kpi-card">
+      <h3>Average Stay (days)</h3>
+      <p id="avgStay">0</p>
+    </div>
+  </section>
+
+  <!-- Refresh Button -->
+  <section class="refresh-control">
+    <button id="refreshDashboardBtn" class="btn">🔄 Refresh Dashboard</button>
+  </section>
+
+  <!-- Charts -->
+  <section class="charts-grid">
+    <div class="chart-card">
+      <h3>Patient Trends (Weekly)</h3>
+      <canvas id="trendChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Condition Mix</h3>
+      <canvas id="conditionChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>OPD vs IPD</h3>
+      <canvas id="opdIpdChart"></canvas>
+    </div>
+  </section>
+</main>
+
+<!-- Footer -->
+<footer class="footer">
+  <p>© 2025 AI Clinic Dashboard. All rights reserved.</p>
+</footer>
+</body>
+</html>

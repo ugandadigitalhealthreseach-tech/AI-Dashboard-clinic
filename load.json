@@ -1,0 +1,518 @@
+import React, { useMemo, useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { Upload, Brain, Download, AlertTriangle, Stethoscope, Activity, PieChart as PieChartIcon, TrendingUp, Layers, FileJson } from "lucide-react";
+
+// ------------------------------------------------------------
+// AI CLINIC DASHBOARD – WEEKLY MONITORING & EVALUATION
+// Single-file React component (dark UI) using Tailwind + shadcn/ui + Recharts.
+// Replace `sampleData` with your hospital's weekly data, or paste JSON into the loader.
+// ------------------------------------------------------------
+
+// Sample weekly dataset (edit/replace or paste via the JSON Loader below)
+const sampleData = [
+{
+weekStart: "2025-07-28",
+weekEnd: "2025-08-03",
+registered: 420,
+outpatient: 320,
+inpatient: 100,
+malaria: 50,
+typhoid: 22,
+respiratory: 61,
+otherCases: 85,
+births: 14,
+surgeries: 9,
+onTreatment: 180
+},
+{
+weekStart: "2025-08-04",
+weekEnd: "2025-08-10",
+registered: 460,
+outpatient: 350,
+inpatient: 110,
+malaria: 62,
+typhoid: 19,
+respiratory: 70,
+otherCases: 89,
+births: 12,
+surgeries: 11,
+onTreatment: 192
+},
+{
+weekStart: "2025-08-11",
+weekEnd: "2025-08-17",
+registered: 448,
+outpatient: 336,
+inpatient: 112,
+malaria: 57,
+typhoid: 24,
+respiratory: 66,
+otherCases: 83,
+births: 10,
+surgeries: 8,
+onTreatment: 187
+},
+{
+weekStart: "2025-08-18",
+weekEnd: "2025-08-24",
+registered: 505,
+outpatient: 392,
+inpatient: 113,
+malaria: 73,
+typhoid: 21,
+respiratory: 74,
+otherCases: 92,
+births: 16,
+surgeries: 13,
+onTreatment: 205
+},
+{
+weekStart: "2025-08-25",
+weekEnd: "2025-08-31",
+registered: 530,
+outpatient: 410,
+inpatient: 120,
+malaria: 80,
+typhoid: 26,
+respiratory: 78,
+otherCases: 100,
+births: 18,
+surgeries: 15,
+onTreatment: 214
+}
+];
+
+function fmt(n) {
+return n?.toLocaleString?.() ?? String(n ?? "-");
+}
+
+function pctChange(curr, prev) {
+if (prev === 0 || prev == null) return null;
+return ((curr - prev) / prev) * 100;
+}
+
+function badgeColor(change) {
+if (change == null) return "bg-zinc-700 text-zinc-200";
+if (change >= 15) return "bg-red-600/20 text-red-400";
+if (change >= 5) return "bg-amber-600/20 text-amber-400";
+if (change <= -10) return "bg-emerald-600/20 text-emerald-400";
+return "bg-zinc-700 text-zinc-200";
+}
+
+function InsightBadge({ label, value, change }) {
+return (
+<div className="flex flex-col p-3 rounded-2xl bg-zinc-900 border border-zinc-800">
+<div className="text-sm text-zinc-400">{label}</div>
+<div className="mt-1 text-2xl font-semibold text-zinc-100">{fmt(value)}</div>
+<div className={`mt-1 inline-flex w-fit items-center gap-2 text-xs px-2 py-1 rounded-full ${badgeColor(change)}`}>
+<TrendingUp className="w-3.5 h-3.5"/>
+{change == null ? "—" : `${change > 0 ? "+" : ""}${fmt(change.toFixed(1))}% vs last wk`}
+</div>
+</div>
+);
+}
+
+export default function AIDashboardClinic() {
+const [data, setData] = useState(sampleData);
+const [weekIndex, setWeekIndex] = useState(data.length - 1);
+const [jsonText, setJsonText] = useState("");
+const [insights, setInsights] = useState([]);
+
+const weeks = useMemo(() => data.map((d) => `${d.weekStart} → ${d.weekEnd}`), [data]);
+const current = data[weekIndex] ?? {};
+const previous = data[weekIndex - 1] ?? null;
+
+const trends = useMemo(() =>
+data.map((d) => ({
+week: d.weekEnd,
+Malaria: d.malaria,
+Typhoid: d.typhoid,
+Respiratory: d.respiratory,
+Births: d.births,
+Surgeries: d.surgeries,
+Outpatient: d.outpatient,
+Inpatient: d.inpatient,
+Registered: d.registered,
+})), [data]
+);
+
+const pieData = useMemo(() => [
+{ name: "Malaria", value: current.malaria ?? 0 },
+{ name: "Typhoid", value: current.typhoid ?? 0 },
+{ name: "Respiratory", value: current.respiratory ?? 0 },
+{ name: "Other", value: current.otherCases ?? 0 },
+], [current]);
+
+function runAIReview() {
+const out = [];
+if (!previous) {
+out.push("Need at least 2 weeks of data for trend insights.");
+setInsights(out);
+return;
+}
+
+const checks = [
+{ key: "malaria", label: "Malaria" },
+{ key: "typhoid", label: "Typhoid" },
+{ key: "respiratory", label: "Respiratory" },
+{ key: "births", label: "Births" },
+{ key: "surgeries", label: "Surgeries" },
+{ key: "outpatient", label: "Outpatient" },
+{ key: "inpatient", label: "Inpatient" },
+{ key: "registered", label: "Registered" },
+{ key: "onTreatment", label: "On Treatment" },
+];
+
+for (const c of checks) {
+const curr = current[c.key];
+const prev = previous[c.key];
+if (curr == null || prev == null) continue;
+const pc = pctChange(curr, prev);
+if (pc == null) continue;
+if (Math.abs(pc) >= 15) {
+out.push(`${c.label} ${pc > 0 ? "increased" : "decreased"} by ${pc.toFixed(1)}% week-over-week (${prev} → ${curr}).`);
+}
+}
+
+const ratio = current.inpatient && current.outpatient ? current.inpatient / current.outpatient : null;
+if (ratio != null) {
+if (ratio > 0.4) out.push(`High inpatient pressure: inpatient/outpatient ratio ${ratio.toFixed(2)} (threshold 0.40).`);
+if (ratio < 0.15) out.push(`Low inpatient load vs OPD: ratio ${ratio.toFixed(2)} (threshold 0.15).`);
+}
+
+const topCondition = [
+{ k: "Malaria", v: current.malaria ?? 0 },
+{ k: "Respiratory", v: current.respiratory ?? 0 },
+{ k: "Typhoid", v: current.typhoid ?? 0 },
+{ k: "Other", v: current.otherCases ?? 0 },
+].sort((a,b)=>b.v-a.v)[0];
+out.push(`Top condition this week: ${topCondition.k} (${fmt(topCondition.v)} cases).`);
+
+if (current.surgeries > 0 && (current.surgeries / (current.registered || 1)) > 0.03) {
+out.push(`Surgical rate ${(100 * current.surgeries/(current.registered||1)).toFixed(1)}% appears elevated (>3%).`);
+}
+
+setInsights(out);
+}
+
+function loadJSON() {
+try {
+const parsed = JSON.parse(jsonText);
+if (!Array.isArray(parsed)) throw new Error("JSON must be an array of weekly objects");
+// Basic shape guard: require weekStart & weekEnd
+for (const w of parsed) {
+if (!w.weekStart || !w.weekEnd) throw new Error("Each object needs weekStart & weekEnd");
+}
+setData(parsed);
+setWeekIndex(parsed.length - 1);
+setInsights([]);
+} catch (e) {
+alert("JSON error: " + e.message);
+}
+}
+
+const kpis = [
+{ label: "Registered", value: current.registered, change: pctChange(current.registered, previous?.registered) },
+{ label: "Outpatient", value: current.outpatient, change: pctChange(current.outpatient, previous?.outpatient) },
+{ label: "Inpatient", value: current.inpatient, change: pctChange(current.inpatient, previous?.inpatient) },
+{ label: "On Treatment", value: current.onTreatment, change: pctChange(current.onTreatment, previous?.onTreatment) },
+];
+
+const clinical = [
+{ label: "Malaria", value: current.malaria, change: pctChange(current.malaria, previous?.malaria) },
+{ label: "Typhoid", value: current.typhoid, change: pctChange(current.typhoid, previous?.typhoid) },
+{ label: "Respiratory", value: current.respiratory, change: pctChange(current.respiratory, previous?.respiratory) },
+{ label: "Other Cases", value: current.otherCases, change: pctChange(current.otherCases, previous?.otherCases) },
+];
+
+const meFlags = useMemo(() => {
+const flags = [];
+if (previous) {
+const m = pctChange(current.malaria, previous.malaria);
+if (m != null && m > 20) flags.push({ level: "Alert", text: `Malaria spike +${m.toFixed(0)}% vs last week.` });
+const t = pctChange(current.typhoid, previous.typhoid);
+if (t != null && t > 20) flags.push({ level: "Watch", text: `Typhoid rising +${t.toFixed(0)}%.` });
+}
+const occupancy = current.inpatient && current.registered ? (100 * current.inpatient / current.registered) : null;
+if (occupancy != null && occupancy > 30) flags.push({ level: "Capacity", text: `High inpatient share ${occupancy.toFixed(0)}% of registered.` });
+return flags;
+}, [current, previous]);
+
+// CSV Export (quick JSON stringify download)
+function exportJSON() {
+const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+const url = URL.createObjectURL(blob);
+const a = document.createElement("a");
+a.href = url;
+a.download = `clinic-weekly-data.json`;
+a.click();
+URL.revokeObjectURL(url);
+}
+
+return (
+<div className="min-h-screen w-full bg-[#0b0b0c] text-zinc-100">
+<div className="max-w-7xl mx-auto p-6 md:p-8">
+{/* Header */}
+<div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+<div className="flex items-center gap-3">
+<div className="p-2 rounded-2xl bg-zinc-900 border border-zinc-800">
+<Stethoscope className="w-6 h-6" />
+</div>
+<div>
+<h1 className="text-2xl md:text-3xl font-bold tracking-tight">AI Clinic Dashboard — Weekly Monitoring & Evaluation</h1>
+<p className="text-zinc-400 text-sm">Track cases, services, and trends (Malaria, Typhoid, Births, Surgeries, OPD/IPD, Treatments).</p>
+</div>
+</div>
+<div className="flex items-center gap-2">
+<Button onClick={exportJSON} variant="secondary" className="gap-2 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800">
+<Download className="w-4 h-4"/> Export JSON
+</Button>
+<Button onClick={runAIReview} className="gap-2 bg-emerald-600 hover:bg-emerald-500">
+<Brain className="w-4 h-4"/> Run AI Review
+</Button>
+</div>
+</div>
+
+{/* Controls */}
+<Card className="bg-zinc-950/60 border-zinc-800 mb-6">
+<CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+<CardTitle className="text-lg">Data Controls</CardTitle>
+<div className="flex flex-col md:flex-row gap-3 w-full md:w-auto">
+<div className="flex-1">
+<Select value={String(weekIndex)} onValueChange={(v)=>setWeekIndex(parseInt(v))}>
+<SelectTrigger className="bg-zinc-900 border-zinc-800">
+<SelectValue placeholder="Select week" />
+</SelectTrigger>
+<SelectContent className="bg-zinc-900 text-zinc-100 border-zinc-800">
+{weeks.map((w, i) => (
+<SelectItem key={i} value={String(i)}>{w}</SelectItem>
+))}
+</SelectContent>
+</Select>
+</div>
+<Tabs defaultValue="load" className="w-full md:w-[520px]">
+<TabsList className="grid grid-cols-2 bg-zinc-900">
+<TabsTrigger value="load" className="data-[state=active]:bg-zinc-800">JSON Loader</TabsTrigger>
+<TabsTrigger value="info" className="data-[state=active]:bg-zinc-800">Schema</TabsTrigger>
+</TabsList>
+<TabsContent value="load" className="mt-3">
+<div className="flex items-start gap-2">
+<textarea
+value={jsonText}
+onChange={(e)=>setJsonText(e.target.value)}
+placeholder="Paste an array of weekly objects and click Load JSON"
+className="w-full h-28 bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+/>
+<Button onClick={loadJSON} className="h-28 w-36 gap-2 bg-zinc-800 hover:bg-zinc-700">
+<FileJson className="w-4 h-4"/> Load JSON
+</Button>
+</div>
+</TabsContent>
+<TabsContent value="info" className="mt-3">
+<div className="text-xs text-zinc-300 space-y-1">
+<div>{`{
+weekStart: "YYYY-MM-DD",
+weekEnd:   "YYYY-MM-DD",
+registered: number,
+outpatient: number,
+inpatient:  number,
+malaria:    number,
+typhoid:    number,
+respiratory:number,
+otherCases: number,
+births:     number,
+surgeries:  number,
+onTreatment:number
+}`}</div>
+<p className="text-zinc-500">All fields are integers. Add/remove weeks as needed.</p>
+</div>
+</TabsContent>
+</Tabs>
+</div>
+</CardHeader>
+</Card>
+
+{/* KPI & Clinical Grids */}
+<div className="grid md:grid-cols-2 gap-6">
+<Card className="bg-zinc-950/60 border-zinc-800">
+<CardHeader className="flex items-center justify-between">
+<CardTitle className="flex items-center gap-2"><Activity className="w-4 h-4"/> Key Service KPIs</CardTitle>
+</CardHeader>
+<CardContent>
+<div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+{kpis.map((k)=> (
+<InsightBadge key={k.label} label={k.label} value={k.value} change={k.change} />
+))}
+</div>
+</CardContent>
+</Card>
+
+<Card className="bg-zinc-950/60 border-zinc-800">
+<CardHeader className="flex items-center justify-between">
+<CardTitle className="flex items-center gap-2"><Layers className="w-4 h-4"/> Clinical Breakdown</CardTitle>
+</CardHeader>
+<CardContent>
+<div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+{clinical.map((k)=> (
+<InsightBadge key={k.label} label={k.label} value={k.value} change={k.change} />
+))}
+</div>
+</CardContent>
+</Card>
+</div>
+
+{/* Charts Row */}
+<div className="grid lg:grid-cols-3 gap-6 mt-6">
+<Card className="bg-zinc-950/60 border-zinc-800 lg:col-span-2">
+<CardHeader>
+<CardTitle className="flex items-center gap-2"><TrendingUp className="w-4 h-4"/> Weekly Trends (last {data.length} weeks)</CardTitle>
+</CardHeader>
+<CardContent className="h-80">
+<ResponsiveContainer width="100%" height="100%">
+<LineChart data={trends} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
+<CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+<XAxis dataKey="week" stroke="#a1a1aa" tick={{ fontSize: 12 }} />
+<YAxis stroke="#a1a1aa" tick={{ fontSize: 12 }} />
+<Tooltip contentStyle={{ background: "#0a0a0b", border: "1px solid #27272a", borderRadius: 12 }} />
+<Legend wrapperStyle={{ color: "#d4d4d8" }} />
+<Line type="monotone" dataKey="Malaria" stroke="#22c55e" strokeWidth={2} dot={false} />
+<Line type="monotone" dataKey="Typhoid" stroke="#3b82f6" strokeWidth={2} dot={false} />
+<Line type="monotone" dataKey="Respiratory" stroke="#eab308" strokeWidth={2} dot={false} />
+<Line type="monotone" dataKey="Registered" stroke="#a78bfa" strokeWidth={1.5} dot={false} />
+</LineChart>
+</ResponsiveContainer>
+</CardContent>
+</Card>
+
+<Card className="bg-zinc-950/60 border-zinc-800">
+<CardHeader>
+<CardTitle className="flex items-center gap-2"><PieChartIcon className="w-4 h-4"/> Current Week: Conditions Mix</CardTitle>
+</CardHeader>
+<CardContent className="h-80">
+<ResponsiveContainer width="100%" height="100%">
+<PieChart>
+<Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} label>
+{pieData.map((_, i) => (
+<Cell key={i} fill={["#22c55e","#3b82f6","#eab308","#a1a1aa"][i % 4]} />
+))}
+</Pie>
+<Tooltip contentStyle={{ background: "#0a0a0b", border: "1px solid #27272a", borderRadius: 12 }} />
+</PieChart>
+</ResponsiveContainer>
+</CardContent>
+</Card>
+</div>
+
+{/* OPD vs IPD */}
+<Card className="bg-zinc-950/60 border-zinc-800 mt-6">
+<CardHeader>
+<CardTitle className="flex items-center gap-2"><Activity className="w-4 h-4"/> Outpatient vs Inpatient (last {data.length} weeks)</CardTitle>
+</CardHeader>
+<CardContent className="h-80">
+<ResponsiveContainer width="100%" height="100%">
+<BarChart data={trends} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
+<CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+<XAxis dataKey="week" stroke="#a1a1aa" tick={{ fontSize: 12 }} />
+<YAxis stroke="#a1a1aa" tick={{ fontSize: 12 }} />
+<Tooltip contentStyle={{ background: "#0a0a0b", border: "1px solid #27272a", borderRadius: 12 }} />
+<Legend wrapperStyle={{ color: "#d4d4d8" }} />
+<Bar dataKey="Outpatient" fill="#60a5fa" radius={[6,6,0,0]} />
+<Bar dataKey="Inpatient" fill="#ef4444" radius={[6,6,0,0]} />
+</BarChart>
+</ResponsiveContainer>
+</CardContent>
+</Card>
+
+{/* Monitoring & Evaluation */}
+<div className="grid lg:grid-cols-3 gap-6 mt-6">
+<Card className="bg-zinc-950/60 border-zinc-800 lg:col-span-2">
+<CardHeader>
+<CardTitle className="flex items-center gap-2"><Brain className="w-4 h-4"/> AI Monitoring & Evaluation Insights</CardTitle>
+</CardHeader>
+<CardContent>
+{insights.length === 0 ? (
+<div className="text-zinc-400 text-sm">Click <span className="text-zinc-200 font-medium">Run AI Review</span> to generate highlights for the selected week.</div>
+) : (
+<ul className="list-disc pl-5 space-y-2 text-sm">
+{insights.map((s,i)=> (
+<li key={i}>{s}</li>
+))}
+</ul>
+)}
+</CardContent>
+</Card>
+
+<Card className="bg-zinc-950/60 border-zinc-800">
+<CardHeader>
+<CardTitle className="flex items-center gap-2"><AlertTriangle className="w-4 h-4"/> M&E Flags</CardTitle>
+</CardHeader>
+<CardContent>
+{meFlags.length === 0 ? (
+<div className="text-zinc-400 text-sm">No flags for this week.</div>
+) : (
+<ul className="space-y-2 text-sm">
+{meFlags.map((f, i) => (
+<li key={i} className="flex items-start gap-2">
+<span className={`mt-1 inline-flex px-2 py-0.5 rounded-full text-[10px] uppercase tracking-wide ${
+f.level === "Alert" ? "bg-red-600/20 text-red-400" : f.level === "Capacity" ? "bg-amber-600/20 text-amber-400" : "bg-zinc-700 text-zinc-200"
+}`}>{f.level}</span>
+<span>{f.text}</span>
+</li>
+))}
+</ul>
+)}
+</CardContent>
+</Card>
+</div>
+
+{/* Raw Table */}
+<Card className="bg-zinc-950/60 border-zinc-800 mt-6">
+<CardHeader>
+<CardTitle>Raw Weekly Data</CardTitle>
+</CardHeader>
+<CardContent className="overflow-x-auto">
+<table className="min-w-full text-sm">
+<thead className="text-zinc-300">
+<tr className="text-left">
+{[
+"Week Start","Week End","Registered","Outpatient","Inpatient","On Treatment","Malaria","Typhoid","Respiratory","Other","Births","Surgeries",
+].map(h => (
+<th key={h} className="px-3 py-2 border-b border-zinc-800 whitespace-nowrap">{h}</th>
+))}
+</tr>
+</thead>
+<tbody>
+{data.map((d,i)=> (
+<tr key={i} className={`border-b border-zinc-900 ${i === weekIndex ? "bg-zinc-900/40" : ""}`}>
+<td className="px-3 py-2 whitespace-nowrap">{d.weekStart}</td>
+<td className="px-3 py-2 whitespace-nowrap">{d.weekEnd}</td>
+<td className="px-3 py-2">{fmt(d.registered)}</td>
+<td className="px-3 py-2">{fmt(d.outpatient)}</td>
+<td className="px-3 py-2">{fmt(d.inpatient)}</td>
+<td className="px-3 py-2">{fmt(d.onTreatment)}</td>
+<td className="px-3 py-2">{fmt(d.malaria)}</td>
+<td className="px-3 py-2">{fmt(d.typhoid)}</td>
+<td className="px-3 py-2">{fmt(d.respiratory)}</td>
+<td className="px-3 py-2">{fmt(d.otherCases)}</td>
+<td className="px-3 py-2">{fmt(d.births)}</td>
+<td className="px-3 py-2">{fmt(d.surgeries)}</td>
+</tr>
+))}
+</tbody>
+</table>
+</CardContent>
+</Card>
+
+{/* Footer */}
+<div className="text-xs text-zinc-500 mt-6">
+<p>Tip: Paste your weekly JSON and hit <span className="text-zinc-300">Load JSON</span>. Then select a week to analyze and click <span className="text-zinc-300">Run AI Review</span>.</p>
+</div>
+</div>
+</div>
+);
+}

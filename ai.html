@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Clinic Dashboard — AI Connector</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="script.js"></script>
+</head>
+<body>
+<!-- Navbar -->
+<header class="navbar">
+  <h1 class="logo">AI Clinic Dashboard</h1>
+  <button id="setKeyBtn" class="btn">🔑 Set/OpenAI Key</button>
+  <nav>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="data.html">Data</a></li>
+      <li><a href="ai.html" class="active">AI Connector</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="ai-page">
+  <section class="ai-controls">
+    <h2>AI Analysis & Insights</h2>
+    <p>
+      Use the options below to generate insights.<br>
+      <strong>Note:</strong> API key is used directly in browser.
+    </p>
+
+    <!-- AI Dataset Analysis -->
+    <div class="ai-box">
+      <h3>AI Analysis of Dataset</h3>
+      <button id="analyzeJsonBtn" class="btn">Analyze with AI</button>
+      <pre id="aiOutput" class="output-box"></pre>
+    </div>
+
+    <!-- AI Custom Prompt -->
+    <div class="ai-box">
+      <h3>Ask AI Anything 🧠</h3>
+      <textarea id="aiPrompt" placeholder="Type your question here..."></textarea>
+      <button id="aiPromptBtn" class="btn">Ask AI</button>
+      <pre id="aiOutputPrompt" class="output-box"></pre>
+    </div>
+
+    <!-- Clear Buttons -->
+    <div class="ai-box">
+      <button id="clearBtn" class="btn">🧹 Clear Dataset Analysis</button>
+      <button id="clearPromptBtn" class="btn">🧹 Clear Custom Prompt</button>
+    </div>
+
+  </section>
+</main>
+
+<!-- Footer -->
+<footer class="footer">
+  <p>© 2025 AI Clinic Dashboard. All rights reserved.</p>
+</footer>
+</body>
+</html>
